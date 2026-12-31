@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>AirMeter</vendor>
+  <vendor_url>https://github.com/nextbtop/airmeter</vendor_url>
+
+  <action id="io.github.nextbtop.airmeter.capture-helper">
+    <description>Run passive 802.11 header-only Wi-Fi monitor capture</description>
+    <message>Authentication is required to switch the Wi-Fi adapter into temporary passive monitor mode for AirMeter.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@AIRMETER_HELPER_INSTALL_PATH@</annotate>
+  </action>
+</policyconfig>

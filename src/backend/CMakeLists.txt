@@ -1,0 +1,35 @@
+add_library(
+    airmeter_backend
+    STATIC
+        CaptureProtocol.hpp
+        AdapterDiagnostics.hpp
+        AdapterDiagnostics.cpp
+        Nl80211Reader.hpp
+        Nl80211Reader.cpp
+        DbusScanTrigger.hpp
+        DbusScanTrigger.cpp
+        PcapReader.hpp
+        PcapReader.cpp
+        CaptureController.hpp
+        CaptureController.cpp
+        ReplayController.hpp
+        ReplayController.cpp
+)
+
+target_compile_definitions(
+    airmeter_backend
+    PRIVATE
+        AIRMETER_HELPER_INSTALL_PATH="${CMAKE_INSTALL_FULL_LIBEXECDIR}/airmeter/airmeter-capture-helper"
+)
+
+target_link_libraries(
+    airmeter_backend
+    PUBLIC
+        airmeter_core
+        Qt6::Core
+        Qt6::DBus
+        PkgConfig::LIBNL
+        PkgConfig::LIBPCAP
+    PRIVATE
+        airmeter_warnings
+)

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=AirMeter
+GenericName=Passive Wi-Fi Throughput Meter
+Comment=Native Qt6 passive 802.11 header-only Wi-Fi throughput meter for Linux
+Exec=airmeter
+Icon=io.github.nextbtop.AirMeter
+Terminal=false
+Categories=Network;Monitor;Qt;
+Keywords=wifi;wireless;throughput;speed;monitor;passive;radiotap;802.11;nl80211;
+StartupNotify=true
+StartupWMClass=airmeter

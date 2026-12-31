@@ -1,0 +1,21 @@
+# Build directories
+build/
+build-*/
+CMakeUserPresets.json
+
+# Packaging artifacts
+*.pkg.tar.*
+packaging/arch/src/
+packaging/arch/pkg/
+packaging/arch/*.tar.*
+packaging/arch/*.zst
+
+# Editor / OS / cache files
+.cache/
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+__pycache__/
+*.pyc

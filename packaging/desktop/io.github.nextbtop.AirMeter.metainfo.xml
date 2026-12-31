@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.nextbtop.AirMeter</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>AirMeter</name>
+  <summary>Native Qt6 passive 802.11 Wi-Fi throughput meter for Linux</summary>
+
+  <description>
+    <p>
+      AirMeter is a native C++20 and pure Qt6 desktop and CLI utility that passively
+      estimates live Download and Upload Wi-Fi throughput on Linux using only 802.11
+      and Radiotap frame headers and lengths (no decryption, no payload inspection,
+      no EAPOL capture, and zero Wireshark/tshark dependency).
+    </p>
+    <ul>
+      <li>100% native libnl3 and libpcap capture engine with header-only frame slicing and guaranteed managed-mode restore</li>
+      <li>Unprivileged nl80211 router discovery with Wi-Fi 4/5/6/6E/7, channel width, BSS Load, OUI vendor, and Router Model decoding</li>
+      <li>Automatic Wi-Fi adapter hardware model, driver, band, and monitor-mode capability detection</li>
+      <li>Custom HiDPI QPainter live Download/Upload graph with Best-5s overlays, Raw Air / BSS Load traces, and interactive hover crosshair</li>
+      <li>Zero manual MAC entry: automatically tracks the busiest device (including randomized MACs) with per-TID modulo-4096 sequence-gap reliability checks</li>
+      <li>Human-readable .txt reports, CSV/JSON exports with optional MAC anonymization, offline .pcap/.json replay, and built-in --cli mode</li>
+    </ul>
+  </description>
+
+  <developer id="io.github.nextbtop">
+    <name>nextbtop &amp; Gemini Neon</name>
+  </developer>
+
+  <launchable type="desktop-id">io.github.nextbtop.AirMeter.desktop</launchable>
+  <icon type="stock">io.github.nextbtop.AirMeter</icon>
+
+  <url type="homepage">https://github.com/nextbtop/airmeter</url>
+  <url type="bugtracker">https://github.com/nextbtop/airmeter/issues</url>
+  <url type="vcs-browser">https://github.com/nextbtop/airmeter</url>
+
+  <provides>
+    <binary>airmeter</binary>
+  </provides>
+
+  <categories>
+    <category>Network</category>
+    <category>Monitor</category>
+    <category>Qt</category>
+  </categories>
+
+  <keywords>
+    <keyword>wifi</keyword>
+    <keyword>wireless</keyword>
+    <keyword>throughput</keyword>
+    <keyword>monitor</keyword>
+    <keyword>radiotap</keyword>
+    <keyword>nl80211</keyword>
+  </keywords>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Dark theme with live throughput graph, DL/UL cards, and Diagnostics panel</caption>
+      <image>https://raw.githubusercontent.com/nextbtop/airmeter/main/docs/screenshots/airmeter-diagnostics.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Light theme with nearby routers, adapter capabilities, and live graph</caption>
+      <image>https://raw.githubusercontent.com/nextbtop/airmeter/main/docs/screenshots/airmeter.png</image>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="1.0.0" date="2026-12-31">
+      <description>
+        <p>Initial v1.0.0 release of AirMeter.</p>
+        <ul>
+          <li>Native C++20 and pure Qt6 Widgets application with custom HiDPI QPainter throughput graph</li>
+          <li>Minimal privileged libnl3 + libpcap capture helper with virtual monitor mode, in-place fallback, and guaranteed managed-mode restore</li>
+          <li>Unprivileged nl80211 router scanner with PCIe/USB adapter hardware model detection and beamforming compatibility hints</li>
+          <li>Human-readable .txt reports, CSV/JSON export, offline .pcap/.json replay, and built-in --cli mode</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>

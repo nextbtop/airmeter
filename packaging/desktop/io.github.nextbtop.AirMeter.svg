@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="gauge" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="60%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#fb923c"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#bg)" stroke="#334155" stroke-width="3"/>
+  <!-- Outer speedometer gauge arc -->
+  <path d="M 28 88 A 42 42 0 1 1 100 88" fill="none" stroke="#334155" stroke-width="10" stroke-linecap="round"/>
+  <path d="M 28 88 A 42 42 0 1 1 97 54" fill="none" stroke="url(#gauge)" stroke-width="10" stroke-linecap="round"/>
+  <!-- Passive Wi-Fi wave arcs inside dial -->
+  <path d="M 45 64 A 24 24 0 0 1 83 64" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" opacity="0.85"/>
+  <path d="M 53 73 A 14 14 0 0 1 75 73" fill="none" stroke="#fb923c" stroke-width="4.5" stroke-linecap="round" opacity="0.9"/>
+  <!-- Needle -->
+  <line x1="64" y1="86" x2="88" y2="56" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="64" cy="86" r="7" fill="#38bdf8" stroke="#f8fafc" stroke-width="2.5"/>
+  <!-- Bottom bar accent -->
+  <rect x="40" y="101" width="22" height="5" rx="2.5" fill="#38bdf8"/>
+  <rect x="66" y="101" width="22" height="5" rx="2.5" fill="#fb923c"/>
+</svg>
