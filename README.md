@@ -10,7 +10,7 @@
 
 Built from scratch in the clean modern desktop style of **[LinSSID-NG](https://github.com/nextbtop/linssid-ng)**, AirMeter uses a 100% native `libnl3` + `libpcap` capture engine with **zero Wireshark / `tshark` dependency**, **zero Python runtime**, and **zero payload inspection or decryption**.
 
-- **Version:** `1.0.0`
+- **Version:** `1.0.1`
 - **License:** `GPL-3.0-or-later`
 - **Repository:** https://github.com/nextbtop/airmeter
 
@@ -39,22 +39,35 @@ AirMeter uses standard Linux `nl80211` / `mac80211` drivers — no vendor-specif
 
 ## Installation
 
+### Portable AppImage (Linux x86_64)
+
+Download `AirMeter-1.0.1-x86_64.AppImage` from [GitHub Releases](https://github.com/nextbtop/airmeter/releases), make it executable, and run it:
+
+```bash
+chmod +x AirMeter-1.0.1-x86_64.AppImage
+./AirMeter-1.0.1-x86_64.AppImage
+```
+
+*(Full live capture works out of the box from the AppImage: when you click **START**, AirMeter automatically stages its standalone `airmeter-capture-helper` and its bundled `libnl`/`libpcap` libraries into a private `0700` temporary directory so `pkexec` can authorize temporary monitor mode across any Linux distribution, then cleans it up on exit.)*
+
 ### Arch Linux / CachyOS
 
-#### Build & install native package (`PKGBUILD`)
+#### Pre-built native package (recommended — zero compiling)
+
+Download `airmeter-1.0.1-1-x86_64.pkg.tar.zst` from [GitHub Releases](https://github.com/nextbtop/airmeter/releases) and install it with `pacman`:
+
+```bash
+sudo pacman -U airmeter-1.0.1-1-x86_64.pkg.tar.zst
+```
+
+This installs `/usr/bin/airmeter`, `/usr/lib/airmeter/airmeter-capture-helper`, the Polkit policy, desktop entry, AppStream metadata, and vector icon.
+
+#### Build from source (`PKGBUILD`)
 
 ```bash
 cd packaging/arch
 makepkg -si
 ```
-
-Or install a pre-built package directly:
-
-```bash
-sudo pacman -U airmeter-1.0.0-1-x86_64.pkg.tar.zst
-```
-
-This installs `/usr/bin/airmeter`, `/usr/lib/airmeter/airmeter-capture-helper`, the Polkit policy, desktop entry, AppStream metadata, and vector icon.
 
 ### Build from Source
 

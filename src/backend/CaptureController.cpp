@@ -7,11 +7,63 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QStandardPaths>
 #include <span>
+#include <sys/stat.h>
+#include <sys/statvfs.h>
 
 namespace airmeter {
+
+namespace {
+
+bool isDirectoryExecutable(const QString& dirPath) {
+    struct statvfs sv{};
+    if (::statvfs(dirPath.toLocal8Bit().constData(), &sv) != 0) {
+        return false;
+    }
+    return (sv.f_flag & ST_NOEXEC) == 0UL;
+}
+
+QString chooseStagingParentDir() {
+    const QString tmp = QDir::tempPath();
+    if (!tmp.isEmpty() && isDirectoryExecutable(tmp)) {
+        return tmp;
+    }
+    const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    if (!cache.isEmpty()) {
+        QDir().mkpath(cache);
+        ::chmod(cache.toLocal8Bit().constData(), 0700);
+        if (isDirectoryExecutable(cache)) {
+            return cache;
+        }
+    }
+    return tmp;
+}
+
+bool copyExecutableFile(const QString& srcPath, const QString& dstPath, QString* errorOut) {
+    QFile::remove(dstPath);
+    if (!QFile::copy(srcPath, dstPath)) {
+        if (errorOut != nullptr) {
+            *errorOut = QStringLiteral("Failed to stage '%1' to '%2'.").arg(srcPath, dstPath);
+        }
+        return false;
+    }
+    const QFile::Permissions perms =
+        QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner |
+        QFileDevice::ReadGroup | QFileDevice::ExeGroup | QFileDevice::ReadOther |
+        QFileDevice::ExeOther;
+    if (!QFile::setPermissions(dstPath, perms)) {
+        if (errorOut != nullptr) {
+            *errorOut = QStringLiteral("Failed to set executable permissions on '%1'.").arg(dstPath);
+        }
+        return false;
+    }
+    return true;
+}
+
+} // namespace
 
 CaptureController::CaptureController(const OuiDatabase* ouiDb, QObject* parent)
     : QObject(parent), m_ouiDb(ouiDb), m_tickTimer(new QTimer(this)) {
@@ -35,6 +87,7 @@ CaptureController::~CaptureController() {
         DbusScanTrigger::setNetworkManagerManaged(m_activeIface, true);
         m_nmUnmanaged = false;
     }
+    m_stagedHelperDir.reset();
 }
 
 bool CaptureController::isRunning() const noexcept {
@@ -63,12 +116,14 @@ void CaptureController::setClientMode(const QString& mode) {
 }
 
 QString CaptureController::findHelperPath() {
-    // 1) Local build-tree sibling paths (supports running directly from build/debug or build/release)
+    // 1) Local build-tree & AppImage bundle paths first, then system-installed paths.
     const QString appDir = QCoreApplication::applicationDirPath();
     const QStringList candidates = {
         QDir(appDir).filePath(QString::fromLatin1(kHelperBinaryName)),
         QDir(appDir).filePath(QStringLiteral("src/helper/%1").arg(QLatin1String(kHelperBinaryName))),
         QDir(appDir).filePath(QStringLiteral("../src/helper/%1").arg(QLatin1String(kHelperBinaryName))),
+        QDir(appDir).filePath(QStringLiteral("../lib/airmeter/%1").arg(QLatin1String(kHelperBinaryName))),
+        QDir(appDir).filePath(QStringLiteral("../libexec/airmeter/%1").arg(QLatin1String(kHelperBinaryName))),
 #ifdef AIRMETER_HELPER_INSTALL_PATH
         QStringLiteral(AIRMETER_HELPER_INSTALL_PATH),
 #endif
@@ -82,6 +137,78 @@ QString CaptureController::findHelperPath() {
         }
     }
     return {};
+}
+
+bool CaptureController::isAppImageFusePath(const QString& path) {
+    if (path.startsWith(QStringLiteral("/tmp/.mount_"))) {
+        return true;
+    }
+    if (qEnvironmentVariableIsSet("APPIMAGE")) {
+        const QString appDirEnv = qEnvironmentVariable("APPDIR");
+        if (!appDirEnv.isEmpty() && path.startsWith(appDirEnv)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool CaptureController::prepareHelperForPkexec(const QString& sourceHelperPath, PreparedHelper& out,
+                                               QString* errorOut, bool forceStage) {
+    out.executablePath.clear();
+    out.stagingDir.reset();
+
+    if (sourceHelperPath.isEmpty()) {
+        if (errorOut != nullptr) {
+            *errorOut = QStringLiteral("Capture helper path is empty.");
+        }
+        return false;
+    }
+
+    if (!forceStage && !isAppImageFusePath(sourceHelperPath)) {
+        out.executablePath = sourceHelperPath;
+        return true;
+    }
+
+    // Root (via pkexec) cannot traverse a user's FUSE AppImage mount (/tmp/.mount_*).
+    // Stage the tiny standalone helper + its bundled libs/ into a private 0700 temp directory.
+    const QString parentDir = chooseStagingParentDir();
+    auto stageDir =
+        std::make_unique<QTemporaryDir>(QDir(parentDir).filePath(QStringLiteral("airmeter-helper-XXXXXX")));
+    if (!stageDir->isValid()) {
+        if (errorOut != nullptr) {
+            *errorOut = QStringLiteral("Failed to create temporary helper staging directory: %1")
+                            .arg(stageDir->errorString());
+        }
+        return false;
+    }
+    ::chmod(stageDir->path().toLocal8Bit().constData(), 0700);
+
+    const QString stagedBin = stageDir->filePath(QString::fromLatin1(kHelperBinaryName));
+    if (!copyExecutableFile(sourceHelperPath, stagedBin, errorOut)) {
+        return false;
+    }
+
+    const QDir srcLibsDir(QDir(QFileInfo(sourceHelperPath).absolutePath()).filePath(QStringLiteral("libs")));
+    if (srcLibsDir.exists()) {
+        const QString dstLibsPath = stageDir->filePath(QStringLiteral("libs"));
+        if (!QDir().mkpath(dstLibsPath)) {
+            if (errorOut != nullptr) {
+                *errorOut = QStringLiteral("Failed to create staged helper libs directory.");
+            }
+            return false;
+        }
+        const QFileInfoList entries = srcLibsDir.entryInfoList(QDir::Files | QDir::Readable);
+        for (const QFileInfo& fi : entries) {
+            const QString dstLib = QDir(dstLibsPath).filePath(fi.fileName());
+            if (!copyExecutableFile(fi.canonicalFilePath(), dstLib, errorOut)) {
+                return false;
+            }
+        }
+    }
+
+    out.executablePath = stagedBin;
+    out.stagingDir = std::move(stageDir);
+    return true;
 }
 
 bool CaptureController::startCapture(const CaptureRequest& request, QString* errorOut) {
@@ -122,6 +249,11 @@ bool CaptureController::startCapture(const CaptureRequest& request, QString* err
         return false;
     }
 
+    PreparedHelper prepared;
+    if (!prepareHelperForPkexec(helperPath, prepared, errorOut)) {
+        return false;
+    }
+
     const QString pkexecPath = QStandardPaths::findExecutable(QStringLiteral("pkexec"));
     if (pkexecPath.isEmpty()) {
         if (errorOut != nullptr) {
@@ -131,6 +263,9 @@ bool CaptureController::startCapture(const CaptureRequest& request, QString* err
         }
         return false;
     }
+
+    m_stagedHelperDir = std::move(prepared.stagingDir);
+    const QString execHelperPath = prepared.executablePath;
 
     m_analyzer = std::make_unique<ThroughputAnalyzer>(
         request.targetBssid, request.targetSsid, request.clientMode, request.activeMinMbps, m_ouiDb);
@@ -173,7 +308,7 @@ bool CaptureController::startCapture(const CaptureRequest& request, QString* err
 
     const QStringList args = {
         QStringLiteral("--disable-internal-agent"),
-        helperPath,
+        execHelperPath,
         QStringLiteral("capture"),
         m_activeIface,
         QString::number(request.channelConfig.primaryFreqMHz),
@@ -322,6 +457,7 @@ void CaptureController::cleanupAfterExit(const QString& errorMsg) {
         m_helperProc->deleteLater();
         m_helperProc = nullptr;
     }
+    m_stagedHelperDir.reset();
 
     if (m_nmUnmanaged && !m_activeIface.isEmpty()) {
         emit statusChanged(
@@ -363,10 +499,20 @@ bool CaptureController::forceRestoreWifi(const QString& interfaceName, QString* 
         return false;
     }
 
+    PreparedHelper prepared;
+    QString stageErr;
+    if (!prepareHelperForPkexec(helperPath, prepared, &stageErr)) {
+        DbusScanTrigger::setNetworkManagerManaged(iface, true);
+        if (messageOut != nullptr) {
+            *messageOut = stageErr;
+        }
+        return false;
+    }
+
     QProcess proc;
     proc.start(pkexecPath,
-               {QStringLiteral("--disable-internal-agent"), helperPath, QStringLiteral("restore"),
-                iface});
+               {QStringLiteral("--disable-internal-agent"), prepared.executablePath,
+                QStringLiteral("restore"), iface});
     const bool finished = proc.waitForFinished(60000);
     DbusScanTrigger::setNetworkManagerManaged(iface, true);
 

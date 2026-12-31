@@ -10,6 +10,7 @@
 #include <QObject>
 #include <QProcess>
 #include <QString>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <cstdint>
 #include <memory>
@@ -27,6 +28,11 @@ struct CaptureRequest {
     int durationSec = 60;
     QString clientMode = QStringLiteral("auto");
     double activeMinMbps = 0.5;
+};
+
+struct PreparedHelper {
+    QString executablePath;
+    std::unique_ptr<QTemporaryDir> stagingDir;
 };
 
 class CaptureController : public QObject {
@@ -52,6 +58,11 @@ class CaptureController : public QObject {
     void stopCapture();
 
     [[nodiscard]] static QString findHelperPath();
+    [[nodiscard]] static bool isAppImageFusePath(const QString& path);
+    [[nodiscard]] static bool prepareHelperForPkexec(const QString& sourceHelperPath,
+                                                     PreparedHelper& out,
+                                                     QString* errorOut = nullptr,
+                                                     bool forceStage = false);
     static bool forceRestoreWifi(const QString& interfaceName, QString* messageOut = nullptr);
 
   signals:
@@ -73,6 +84,7 @@ class CaptureController : public QObject {
     SessionMetadata m_metadata;
 
     QProcess* m_helperProc = nullptr;
+    std::unique_ptr<QTemporaryDir> m_stagedHelperDir;
     QTimer* m_tickTimer = nullptr;
     QElapsedTimer m_elapsedTimer;
 

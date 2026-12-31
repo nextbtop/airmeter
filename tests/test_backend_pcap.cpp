@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "backend/AdapterDiagnostics.hpp"
+#include "backend/CaptureController.hpp"
 #include "backend/CaptureProtocol.hpp"
 #include "backend/PcapReader.hpp"
 #include "backend/ReplayController.hpp"
@@ -7,11 +8,13 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QProcess>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 #include <array>
 #include <pcap/pcap.h>
+#include <sys/stat.h>
 #include <vector>
 
 using namespace airmeter;
@@ -305,6 +308,41 @@ class TestBackendPcap : public QObject {
         QVERIFY(bad.waitForFinished(5000));
         QVERIFY(bad.exitCode() != 0);
 #endif
+    }
+
+    void testAppImageHelperStagingAndCleanup() {
+        QVERIFY(CaptureController::isAppImageFusePath(
+            QStringLiteral("/tmp/.mount_AirMet123/usr/lib/airmeter/airmeter-capture-helper")));
+        QVERIFY(!CaptureController::isAppImageFusePath(
+            QStringLiteral("/usr/lib/airmeter/airmeter-capture-helper")));
+
+        QTemporaryDir fakeBundle;
+        QVERIFY(fakeBundle.isValid());
+        QVERIFY(QDir().mkpath(fakeBundle.filePath(QStringLiteral("libs"))));
+        const QString fakeBin = fakeBundle.filePath(QStringLiteral("airmeter-capture-helper"));
+        const QString fakeLib = fakeBundle.filePath(QStringLiteral("libs/libpcap.so.0.8"));
+        writeFileText(fakeBin, QByteArrayLiteral("#!/bin/sh\necho ok\n"));
+        writeFileText(fakeLib, QByteArrayLiteral("FAKE_ELF_LIB"));
+
+        QString stagedDirPath;
+        {
+            PreparedHelper prepared;
+            QString err;
+            QVERIFY2(CaptureController::prepareHelperForPkexec(fakeBin, prepared, &err, true),
+                     qPrintable(err));
+            QVERIFY(prepared.stagingDir != nullptr);
+            stagedDirPath = prepared.stagingDir->path();
+            QVERIFY(QFileInfo::exists(prepared.executablePath));
+            QVERIFY(QFileInfo(prepared.executablePath).isExecutable());
+            QVERIFY(QFileInfo::exists(
+                QDir(stagedDirPath).filePath(QStringLiteral("libs/libpcap.so.0.8"))));
+
+            struct stat st{};
+            QCOMPARE(::stat(stagedDirPath.toLocal8Bit().constData(), &st), 0);
+            QCOMPARE(st.st_mode & 0777U, 0700U);
+        }
+        // RAII cleanup must remove the temporary staging directory automatically.
+        QVERIFY(!QFileInfo::exists(stagedDirPath));
     }
 };
 

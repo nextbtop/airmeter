@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 project(
     airmeter
-    VERSION 1.0.0
+    VERSION 1.0.1
     LANGUAGES CXX
     DESCRIPTION "Passive 802.11 header-only Wi-Fi throughput meter for Linux (C++20 / Qt6)"
 )
@@ -19,6 +19,7 @@ include(GNUInstallDirs)
 
 option(AIRMETER_BUILD_TESTS "Build unit and widget tests" ON)
 option(AIRMETER_BUILD_HELPER "Build privileged nl80211/libpcap capture helper" ON)
+option(AIRMETER_APPIMAGE_HELPER_RPATH "Embed $ORIGIN/libs RPATH in capture helper for portable AppImage staging" OFF)
 option(AIRMETER_ENABLE_SANITIZERS "Enable ASan and UBSan" OFF)
 option(AIRMETER_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 

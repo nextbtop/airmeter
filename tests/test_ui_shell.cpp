@@ -270,7 +270,7 @@ class TestUiShell : public QObject {
             QVERIFY(win.grab().save(QDir(saveDir).filePath(QStringLiteral("airmeter.png"))));
 
             win.setDiagnosticsVisible(true);
-            win.applyAppTheme(AppTheme::Dark);
+            win.applyAppTheme(AppTheme::Light);
             QApplication::processEvents();
             QTest::qWait(50);
             QVERIFY(win.grab().save(

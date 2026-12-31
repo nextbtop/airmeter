@@ -55,11 +55,11 @@
 
   <screenshots>
     <screenshot type="default">
-      <caption>Dark theme with live throughput graph, DL/UL cards, and Diagnostics panel</caption>
+      <caption>Light theme with live throughput graph, DL/UL cards, and Diagnostics panel</caption>
       <image>https://raw.githubusercontent.com/nextbtop/airmeter/main/docs/screenshots/airmeter-diagnostics.png</image>
     </screenshot>
     <screenshot>
-      <caption>Light theme with nearby routers, adapter capabilities, and live graph</caption>
+      <caption>Nearby routers, adapter capabilities, and live passive throughput graph</caption>
       <image>https://raw.githubusercontent.com/nextbtop/airmeter/main/docs/screenshots/airmeter.png</image>
     </screenshot>
   </screenshots>
@@ -67,6 +67,15 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.0.1" date="2026-12-31">
+      <description>
+        <p>Portable AppImage support with live capture and updated light-mode Diagnostics screenshot.</p>
+        <ul>
+          <li>Automatic private temporary helper + library staging so the portable AppImage supports full live passive monitor capture via Polkit</li>
+          <li>Automated GitHub Releases workflow publishing both Linux x86_64 AppImage and native Arch Linux / CachyOS packages with SHA256SUMS</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-31">
       <description>
         <p>Initial v1.0.0 release of AirMeter.</p>

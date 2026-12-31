@@ -20,6 +20,16 @@ target_link_libraries(
         airmeter_warnings
 )
 
+if(AIRMETER_APPIMAGE_HELPER_RPATH)
+    set_target_properties(
+        airmeter-capture-helper
+        PROPERTIES
+            INSTALL_RPATH "$ORIGIN/libs"
+            BUILD_WITH_INSTALL_RPATH ON
+    )
+    target_link_options(airmeter-capture-helper PRIVATE -Wl,--disable-new-dtags)
+endif()
+
 set(AIRMETER_HELPER_INSTALL_DIR "${CMAKE_INSTALL_LIBEXECDIR}/airmeter")
 set(AIRMETER_HELPER_INSTALL_PATH "${CMAKE_INSTALL_FULL_LIBEXECDIR}/airmeter/airmeter-capture-helper")
 
