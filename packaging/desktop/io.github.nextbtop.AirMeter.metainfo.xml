@@ -67,6 +67,16 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.0.2" date="2027-01-01">
+      <description>
+        <p>Compact side-by-side Download/Upload cards beside the live graph for 14-inch laptops.</p>
+        <ul>
+          <li>Moved Download and Upload metric cards into a resizable column beside the live throughput graph, freeing over 210 px of vertical height for the router list</li>
+          <li>Redesigned metric cards with compact left-accent telemetry styling and full hover tooltips</li>
+          <li>Lowered minimum window and graph heights so splitters adjust smoothly on smaller laptop screens</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.1" date="2026-12-31">
       <description>
         <p>Portable AppImage support with live capture and updated light-mode Diagnostics screenshot.</p>

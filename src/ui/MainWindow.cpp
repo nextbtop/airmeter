@@ -86,8 +86,8 @@ MainWindow::MainWindow(QWidget* parent, bool persistSettings, bool autoRefreshHa
       m_captureController(&OuiDatabase::instance(), this) {
     setWindowTitle(QStringLiteral("%1 — Passive Wi-Fi Throughput Meter").arg(appDisplayTitle()));
     setWindowIcon(makeAppIcon());
-    resize(1280, 860);
-    setMinimumSize(980, 680);
+    resize(1260, 760);
+    setMinimumSize(920, 580);
 
     setupMenus();
     setupToolbar();
@@ -462,26 +462,37 @@ void MainWindow::setupCentralLayout() {
 
     routerLayout->addWidget(targetFrame);
 
-    // Bottom Panel: Live QPainter Throughput Graph + Side-by-Side DL/UL Metric Cards
-    auto* meterPanel = new QWidget(m_mainSplitter);
-    auto* meterLayout = new QVBoxLayout(meterPanel);
-    meterLayout->setContentsMargins(0, 2, 0, 0);
-    meterLayout->setSpacing(8);
+    // Bottom Panel: Horizontal Splitter [Live Throughput Graph | Stacked DL & UL Metric Cards]
+    // Placing DL & UL cards beside the graph saves ~155 px of vertical height on 14" laptop screens.
+    m_meterSplitter = new QSplitter(Qt::Horizontal, m_mainSplitter);
+    m_meterSplitter->setChildrenCollapsible(false);
 
-    m_throughputGraph = new ThroughputGraphWidget(meterPanel);
-    meterLayout->addWidget(m_throughputGraph, 1);
+    m_throughputGraph = new ThroughputGraphWidget(m_meterSplitter);
+    m_meterSplitter->addWidget(m_throughputGraph);
 
-    auto* cardsRow = new QHBoxLayout();
-    cardsRow->setSpacing(10);
-    m_dlCard = new DirectionCardWidget(DirectionCardWidget::Direction::Download, meterPanel);
-    m_ulCard = new DirectionCardWidget(DirectionCardWidget::Direction::Upload, meterPanel);
-    cardsRow->addWidget(m_dlCard, 1);
-    cardsRow->addWidget(m_ulCard, 1);
-    meterLayout->addLayout(cardsRow);
+    auto* cardsPanel = new QWidget(m_meterSplitter);
+    cardsPanel->setMinimumWidth(315);
+    cardsPanel->setMaximumWidth(460);
+    auto* cardsCol = new QVBoxLayout(cardsPanel);
+    cardsCol->setContentsMargins(2, 0, 0, 0);
+    cardsCol->setSpacing(6);
+
+    m_dlCard = new DirectionCardWidget(DirectionCardWidget::Direction::Download, cardsPanel);
+    m_ulCard = new DirectionCardWidget(DirectionCardWidget::Direction::Upload, cardsPanel);
+    cardsCol->addWidget(m_dlCard, 1);
+    cardsCol->addWidget(m_ulCard, 1);
+    m_meterSplitter->addWidget(cardsPanel);
+
+    m_meterSplitter->setStretchFactor(0, 1);
+    m_meterSplitter->setStretchFactor(1, 0);
+    m_meterSplitter->setSizes({640, 325});
 
     m_mainSplitter->addWidget(routerPanel);
-    m_mainSplitter->addWidget(meterPanel);
-    m_mainSplitter->setSizes({240, 480});
+    m_mainSplitter->addWidget(m_meterSplitter);
+    m_mainSplitter->setChildrenCollapsible(false);
+    m_mainSplitter->setStretchFactor(0, 1);
+    m_mainSplitter->setStretchFactor(1, 0);
+    m_mainSplitter->setSizes({330, 225});
 
     // Right Collapsible Diagnostics & Observed Devices Drawer
     m_diagnosticsDrawer = new DiagnosticsDrawer(m_outerSplitter);
@@ -1339,9 +1350,13 @@ void MainWindow::loadSettings() {
     if (!geom.isEmpty()) {
         restoreGeometry(geom);
     }
-    const QByteArray splitState = settings.value(QStringLiteral("ui/splitter")).toByteArray();
+    const QByteArray splitState = settings.value(QStringLiteral("ui/splitterV2")).toByteArray();
     if (!splitState.isEmpty() && m_mainSplitter != nullptr) {
         m_mainSplitter->restoreState(splitState);
+    }
+    const QByteArray meterState = settings.value(QStringLiteral("ui/meterSplitter")).toByteArray();
+    if (!meterState.isEmpty() && m_meterSplitter != nullptr) {
+        m_meterSplitter->restoreState(meterState);
     }
     const QByteArray outerState = settings.value(QStringLiteral("ui/outerSplitter")).toByteArray();
     if (!outerState.isEmpty() && m_outerSplitter != nullptr) {
@@ -1359,7 +1374,10 @@ void MainWindow::saveSettings() const {
     settings.setValue(QStringLiteral("ui/theme"), themeToString(currentTheme()));
     settings.setValue(QStringLiteral("ui/geometry"), saveGeometry());
     if (m_mainSplitter != nullptr) {
-        settings.setValue(QStringLiteral("ui/splitter"), m_mainSplitter->saveState());
+        settings.setValue(QStringLiteral("ui/splitterV2"), m_mainSplitter->saveState());
+    }
+    if (m_meterSplitter != nullptr) {
+        settings.setValue(QStringLiteral("ui/meterSplitter"), m_meterSplitter->saveState());
     }
     if (m_outerSplitter != nullptr) {
         settings.setValue(QStringLiteral("ui/outerSplitter"), m_outerSplitter->saveState());

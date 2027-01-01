@@ -36,10 +36,11 @@ class DirectionCardWidget : public QFrame {
     QLabel* m_titleLabel = nullptr;
     QLabel* m_badgeLabel = nullptr;
     QLabel* m_liveLabel = nullptr;
-    QLabel* m_airPeakLabel = nullptr;
+    QLabel* m_peak1sCap = nullptr;
     QLabel* m_peak1sVal = nullptr;
     QLabel* m_best3sVal = nullptr;
     QLabel* m_best5sVal = nullptr;
+    QLabel* m_activeAvgCap = nullptr;
     QLabel* m_activeAvgVal = nullptr;
     QLabel* m_detailLabel = nullptr;
 };

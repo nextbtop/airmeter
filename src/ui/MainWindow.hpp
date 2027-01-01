@@ -190,6 +190,7 @@ class MainWindow : public QMainWindow {
     NoticeBanner* m_noticeBanner = nullptr;
     QSplitter* m_outerSplitter = nullptr;
     QSplitter* m_mainSplitter = nullptr;
+    QSplitter* m_meterSplitter = nullptr;
 
     // Router picker panel
     QLineEdit* m_searchEdit = nullptr;

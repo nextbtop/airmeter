@@ -40,7 +40,7 @@ QString formatMegabytes(std::uint64_t bytes) {
 } // namespace
 
 DiagnosticsDrawer::DiagnosticsDrawer(QWidget* parent) : QWidget(parent) {
-    setMinimumWidth(360);
+    setMinimumWidth(330);
 
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);

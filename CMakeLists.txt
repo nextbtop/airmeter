@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 project(
     airmeter
-    VERSION 1.0.1
+    VERSION 1.0.2
     LANGUAGES CXX
     DESCRIPTION "Passive 802.11 header-only Wi-Fi throughput meter for Linux (C++20 / Qt6)"
 )

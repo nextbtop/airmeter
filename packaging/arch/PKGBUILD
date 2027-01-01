@@ -1,6 +1,6 @@
 # Maintainer: nextbtop <https://github.com/nextbtop>
 pkgname=airmeter
-pkgver=1.0.1
+pkgver=1.0.2
 pkgrel=1
 pkgdesc='Native Qt6 passive 802.11 header-only Wi-Fi throughput meter for Linux'
 arch=('x86_64' 'aarch64')

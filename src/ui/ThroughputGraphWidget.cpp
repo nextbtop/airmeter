@@ -66,7 +66,8 @@ class ThroughputPlotCanvas : public QWidget {
   public:
     explicit ThroughputPlotCanvas(QWidget* parent = nullptr) : QWidget(parent) {
         setMouseTracking(true);
-        setMinimumHeight(210);
+        setMinimumHeight(135);
+        setMinimumWidth(300);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     }
 
@@ -529,10 +530,10 @@ ThroughputGraphWidget::ThroughputGraphWidget(QWidget* parent) : QWidget(parent) 
     layout->setSpacing(4);
 
     auto* header = new QHBoxLayout();
-    header->setContentsMargins(4, 2, 4, 0);
-    header->setSpacing(8);
+    header->setContentsMargins(4, 0, 4, 0);
+    header->setSpacing(6);
 
-    m_titleLabel = new QLabel(tr("Live Passive Throughput (1-second buckets)"), this);
+    m_titleLabel = new QLabel(tr("Throughput (1s)"), this);
     QFont tf = m_titleLabel->font();
     tf.setBold(true);
     m_titleLabel->setFont(tf);
@@ -584,9 +585,9 @@ void ThroughputGraphWidget::refreshTheme() {
     const QString ulHex = dark ? QStringLiteral("#FB923C") : QStringLiteral("#EA580C");
     const QString bssHex = dark ? QStringLiteral("#A78BFA") : QStringLiteral("#7C3AED");
     m_legendLabel->setText(
-        QStringLiteral("&nbsp;&nbsp;<span style='color:%1;'><b>&#9679;</b></span> Download"
-                       "&nbsp;&nbsp;&nbsp;<span style='color:%2;'><b>&#9679;</b></span> Upload"
-                       "&nbsp;&nbsp;&nbsp;<span style='color:%3;'><b>&#9679;</b></span> BSS Load")
+        QStringLiteral("&nbsp;<span style='color:%1;'><b>&#9679;</b></span> DL"
+                       "&nbsp;&nbsp;<span style='color:%2;'><b>&#9679;</b></span> UL"
+                       "&nbsp;&nbsp;<span style='color:%3;'><b>&#9679;</b></span> BSS")
             .arg(dlHex, ulHex, bssHex));
     m_canvas->update();
 }
