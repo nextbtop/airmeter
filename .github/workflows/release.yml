@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   appimage:
     runs-on: ubuntu-24.04
@@ -55,7 +59,7 @@ jobs:
           QMAKE: /usr/lib/qt6/bin/qmake
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
             VERSION="$(sed -n 's/^[[:space:]]*VERSION[[:space:]]\+\([0-9][0-9.]*\).*/\1/p' CMakeLists.txt | head -n1)"
           fi
           VERSION="${VERSION}" bash packaging/appimage/build-appimage.sh
@@ -96,7 +100,7 @@ jobs:
           useradd -m -s /bin/bash builder
           mkdir -p /tmp/arch-build
           VERSION="${GITHUB_REF_NAME#v}"
-          if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
             VERSION="$(sed -n 's/^[[:space:]]*VERSION[[:space:]]\+\([0-9][0-9.]*\).*/\1/p' CMakeLists.txt | head -n1)"
           fi
           tar --exclude='./.git' --exclude='./build' --exclude='./dist' --exclude='./AppDir' \
@@ -119,34 +123,25 @@ jobs:
 
   deb-pkg:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - distro: ubuntu24.04
-            image: ubuntu:24.04
-          - distro: debian12
-            image: debian:bookworm
-    container:
-      image: ${{ matrix.image }}
+    container: debian:bookworm
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install build and packaging dependencies
-        env:
-          DEBIAN_FRONTEND: noninteractive
         run: |
+          export DEBIAN_FRONTEND=noninteractive
           apt-get update
-          apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build pkg-config file dpkg-dev \
+          apt-get install -y \
+            build-essential cmake ninja-build pkg-config \
             qt6-base-dev qt6-base-dev-tools libqt6svg6-dev \
-            libnl-3-dev libnl-genl-3-dev libpcap-dev
+            libnl-3-dev libnl-genl-3-dev libpcap-dev \
+            dpkg-dev file fonts-dejavu-core
 
-      - name: Build, test, and package .deb
+      - name: Build, test, and package single universal .deb
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
             VERSION="$(sed -n 's/^[[:space:]]*VERSION[[:space:]]\+\([0-9][0-9.]*\).*/\1/p' CMakeLists.txt | head -n1)"
           fi
           cmake -S . -B build/deb -G Ninja \
@@ -157,36 +152,74 @@ jobs:
             -DAIRMETER_WARNINGS_AS_ERRORS=ON
           cmake --build build/deb
           ctest --test-dir build/deb --output-on-failure
-          (cd build/deb && cpack -G DEB)
+          cpack --config build/deb/CPackConfig.cmake -G DEB -B build/deb-out -D CPACK_PACKAGE_VERSION="${VERSION}"
           mkdir -p dist
-          DEB_SRC="$(ls build/deb/airmeter_*.deb | head -n1)"
-          DEB_OUT="dist/airmeter_${VERSION}_${{ matrix.distro }}_amd64.deb"
-          cp "${DEB_SRC}" "${DEB_OUT}"
-          dpkg-deb --info "${DEB_OUT}"
-          dpkg-deb --contents "${DEB_OUT}"
+          DEB_FILE="$(ls build/deb-out/*.deb | head -n1)"
+          OUT_DEB="airmeter_${VERSION}_amd64.deb"
+          cp "${DEB_FILE}" "dist/${OUT_DEB}"
+          dpkg-deb -I "dist/${OUT_DEB}"
+          dpkg-deb -c "dist/${OUT_DEB}"
 
-      - name: Verify clean .deb installation via apt
-        env:
-          DEBIAN_FRONTEND: noninteractive
+      - name: Upload Debian package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: airmeter-deb-amd64
+          path: dist/airmeter_*_amd64.deb
+
+  deb-verify:
+    runs-on: ubuntu-latest
+    needs: [deb-pkg]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: debian12
+            image: debian:bookworm
+          - distro: debian13
+            image: debian:trixie
+          - distro: ubuntu24.04
+            image: ubuntu:24.04
+          - distro: ubuntu26.04
+            image: ubuntu:26.04
+    container: ${{ matrix.image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Debian package artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: airmeter-deb-amd64
+          path: dist
+
+      - name: Verify .deb installs and runs cleanly
         run: |
-          DEB_FILE="$(ls dist/airmeter_*.deb | head -n1)"
-          apt-get install -y --no-install-recommends "./${DEB_FILE}"
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends ./dist/airmeter_*_amd64.deb
+          ! ldd /usr/bin/airmeter | grep -q 'not found'
+          ! ldd /usr/lib/airmeter/airmeter-capture-helper | grep -q 'not found'
           /usr/bin/airmeter --version
+          /usr/bin/airmeter --help >/dev/null
           /usr/lib/airmeter/airmeter-capture-helper --version
+          test -x /usr/lib/airmeter/airmeter-capture-helper
           test -f /usr/share/polkit-1/actions/io.github.nextbtop.airmeter.capture-helper.policy
           test -f /usr/share/applications/io.github.nextbtop.AirMeter.desktop
           test -f /usr/share/metainfo/io.github.nextbtop.AirMeter.metainfo.xml
           test -f /usr/share/icons/hicolor/scalable/apps/io.github.nextbtop.AirMeter.svg
-
-      - name: Upload .deb package artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: airmeter-deb-${{ matrix.distro }}-amd64
-          path: dist/airmeter_*.deb
+          test -f tests/fixtures/sample_dlinkap_session.json
+          mkdir -p /tmp/xdg-runtime && chmod 700 /tmp/xdg-runtime
+          set +e
+          XDG_RUNTIME_DIR=/tmp/xdg-runtime QT_QPA_PLATFORM=offscreen timeout 3s \
+            /usr/bin/airmeter --replay tests/fixtures/sample_dlinkap_session.json
+          RC=$?
+          set -e
+          echo "Offscreen GUI smoke exit code: ${RC}"
+          test "${RC}" -eq 124
 
   publish:
     runs-on: ubuntu-latest
-    needs: [appimage, arch-pkg, deb-pkg]
+    needs: [appimage, arch-pkg, deb-pkg, deb-verify]
     steps:
       - name: Download release artifacts
         uses: actions/download-artifact@v4

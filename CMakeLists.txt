@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 project(
     airmeter
-    VERSION 1.0.3
+    VERSION 1.0.4
     LANGUAGES CXX
     DESCRIPTION "Passive 802.11 header-only Wi-Fi throughput meter for Linux (C++20 / Qt6)"
 )
@@ -116,9 +116,9 @@ if(AIRMETER_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 
-# Native Linux packaging metadata (used by `cpack -G DEB` for Ubuntu / Mint / Debian packages)
+# Native Linux packaging metadata (used by `cpack -G DEB` for single universal Debian/Ubuntu/Mint .deb)
 set(CPACK_PACKAGE_NAME "airmeter")
-set(CPACK_PACKAGE_VENDOR "nextbtop & Gemini Neon")
+set(CPACK_PACKAGE_VENDOR "nextbtop")
 set(CPACK_PACKAGE_CONTACT "nextbtop <344346620+nextbtop@users.noreply.github.com>")
 set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/nextbtop/airmeter")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
@@ -127,10 +127,16 @@ set(CPACK_PACKAGE_DESCRIPTION
     "AirMeter is a native C++20 and pure Qt6 desktop and CLI utility that passively estimates live Download and Upload Wi-Fi throughput on Linux using only 802.11 and Radiotap frame headers and lengths (no decryption, no payload inspection, no EAPOL capture, and zero Wireshark/tshark dependency).")
 set(CPACK_PACKAGING_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 set(CPACK_STRIP_FILES ON)
+
+set(CPACK_DEBIAN_PACKAGE_NAME "airmeter")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "nextbtop <344346620+nextbtop@users.noreply.github.com>")
 set(CPACK_DEBIAN_PACKAGE_SECTION "net")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
+set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/nextbtop/airmeter")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "pkexec | policykit-1, hicolor-icon-theme")
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "network-manager | iwd, qt6-wayland, pci.ids | hwdata")
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+set(CPACK_DEBIAN_COMPRESSION_TYPE "xz")
+
 include(CPack)

@@ -67,6 +67,15 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.0.4" date="2027-01-01">
+      <description>
+        <p>Unified single universal .deb release package verified across Debian 12/13 and Ubuntu 24.04/26.04.</p>
+        <ul>
+          <li>Consolidated Debian and Ubuntu .deb releases into a single universal airmeter_1.0.4_amd64.deb built on Debian 12 (Bookworm)</li>
+          <li>Added automated 4-distro installation and GUI smoke verification matrix (Debian 12, Debian 13, Ubuntu 24.04, Ubuntu 26.04)</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.3" date="2027-01-01">
       <description>
         <p>Added native Debian and Ubuntu .deb release packages with automatic dependency resolution.</p>
