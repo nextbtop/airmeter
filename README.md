@@ -10,7 +10,7 @@
 
 Built from scratch in the clean modern desktop style of **[LinSSID-NG](https://github.com/nextbtop/linssid-ng)**, AirMeter uses a 100% native `libnl3` + `libpcap` capture engine with **zero Wireshark / `tshark` dependency**, **zero Python runtime**, and **zero payload inspection or decryption**.
 
-- **Version:** `1.0.2`
+- **Version:** `1.0.3`
 - **License:** `GPL-3.0-or-later`
 - **Repository:** https://github.com/nextbtop/airmeter
 
@@ -39,25 +39,29 @@ AirMeter uses standard Linux `nl80211` / `mac80211` drivers — no vendor-specif
 
 ## Installation
 
-### Portable AppImage (Linux x86_64)
+### Ubuntu / Linux Mint / Debian (`.deb` — recommended)
 
-Download `AirMeter-1.0.2-x86_64.AppImage` from [GitHub Releases](https://github.com/nextbtop/airmeter/releases), make it executable, and run it:
+Download the matching `.deb` package from [GitHub Releases](https://github.com/nextbtop/airmeter/releases):
+
+- **Ubuntu 24.04+ / Linux Mint 22+ / Pop!_OS 24.04 / Kubuntu 24.04:** `airmeter_1.0.3_ubuntu24.04_amd64.deb`
+- **Debian 12 (Bookworm) / LMDE 6:** `airmeter_1.0.3_debian12_amd64.deb`
+
+Double-click the file to open it in **Software Manager / GDebi / App Center / Discover**, or install from a terminal:
 
 ```bash
-chmod +x AirMeter-1.0.2-x86_64.AppImage
-./AirMeter-1.0.2-x86_64.AppImage
+sudo apt install ./airmeter_1.0.3_ubuntu24.04_amd64.deb
 ```
 
-*(Full live capture works out of the box from the AppImage: when you click **START**, AirMeter automatically stages its standalone `airmeter-capture-helper` and its bundled `libnl`/`libpcap` libraries into a private `0700` temporary directory so `pkexec` can authorize temporary monitor mode across any Linux distribution, then cleans it up on exit.)*
+Your package manager will automatically download and install any required Qt6 / `libnl` / `libpcap` / `pkexec` dependencies, plus the desktop icon and Polkit policy.
 
 ### Arch Linux / CachyOS
 
 #### Pre-built native package (recommended — zero compiling)
 
-Download `airmeter-1.0.2-1-x86_64.pkg.tar.zst` from [GitHub Releases](https://github.com/nextbtop/airmeter/releases) and install it with `pacman`:
+Download `airmeter-1.0.3-1-x86_64.pkg.tar.zst` from [GitHub Releases](https://github.com/nextbtop/airmeter/releases) and install it with `pacman`:
 
 ```bash
-sudo pacman -U airmeter-1.0.2-1-x86_64.pkg.tar.zst
+sudo pacman -U airmeter-1.0.3-1-x86_64.pkg.tar.zst
 ```
 
 This installs `/usr/bin/airmeter`, `/usr/lib/airmeter/airmeter-capture-helper`, the Polkit policy, desktop entry, AppStream metadata, and vector icon.
@@ -68,6 +72,17 @@ This installs `/usr/bin/airmeter`, `/usr/lib/airmeter/airmeter-capture-helper`, 
 cd packaging/arch
 makepkg -si
 ```
+
+### Portable AppImage (Other Linux Distros, x86_64)
+
+Download `AirMeter-1.0.3-x86_64.AppImage` from [GitHub Releases](https://github.com/nextbtop/airmeter/releases), make it executable, and run it:
+
+```bash
+chmod +x AirMeter-1.0.3-x86_64.AppImage
+./AirMeter-1.0.3-x86_64.AppImage
+```
+
+*(Full live capture works out of the box from the AppImage: when you click **START**, AirMeter automatically stages its standalone `airmeter-capture-helper` and its bundled `libnl`/`libpcap` libraries into a private `0700` temporary directory so `pkexec` can authorize temporary monitor mode across any Linux distribution, then cleans it up on exit.)*
 
 ### Build from Source
 

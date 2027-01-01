@@ -117,9 +117,76 @@ jobs:
           name: airmeter-arch-pkg-x86_64
           path: dist/airmeter-*.pkg.tar.zst
 
+  deb-pkg:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: ubuntu24.04
+            image: ubuntu:24.04
+          - distro: debian12
+            image: debian:bookworm
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build and packaging dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config file dpkg-dev \
+            qt6-base-dev qt6-base-dev-tools libqt6svg6-dev \
+            libnl-3-dev libnl-genl-3-dev libpcap-dev
+
+      - name: Build, test, and package .deb
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then
+            VERSION="$(sed -n 's/^[[:space:]]*VERSION[[:space:]]\+\([0-9][0-9.]*\).*/\1/p' CMakeLists.txt | head -n1)"
+          fi
+          cmake -S . -B build/deb -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr \
+            -DCMAKE_INSTALL_LIBEXECDIR=lib \
+            -DAIRMETER_BUILD_TESTS=ON \
+            -DAIRMETER_WARNINGS_AS_ERRORS=ON
+          cmake --build build/deb
+          ctest --test-dir build/deb --output-on-failure
+          (cd build/deb && cpack -G DEB)
+          mkdir -p dist
+          DEB_SRC="$(ls build/deb/airmeter_*.deb | head -n1)"
+          DEB_OUT="dist/airmeter_${VERSION}_${{ matrix.distro }}_amd64.deb"
+          cp "${DEB_SRC}" "${DEB_OUT}"
+          dpkg-deb --info "${DEB_OUT}"
+          dpkg-deb --contents "${DEB_OUT}"
+
+      - name: Verify clean .deb installation via apt
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          DEB_FILE="$(ls dist/airmeter_*.deb | head -n1)"
+          apt-get install -y --no-install-recommends "./${DEB_FILE}"
+          /usr/bin/airmeter --version
+          /usr/lib/airmeter/airmeter-capture-helper --version
+          test -f /usr/share/polkit-1/actions/io.github.nextbtop.airmeter.capture-helper.policy
+          test -f /usr/share/applications/io.github.nextbtop.AirMeter.desktop
+          test -f /usr/share/metainfo/io.github.nextbtop.AirMeter.metainfo.xml
+          test -f /usr/share/icons/hicolor/scalable/apps/io.github.nextbtop.AirMeter.svg
+
+      - name: Upload .deb package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: airmeter-deb-${{ matrix.distro }}-amd64
+          path: dist/airmeter_*.deb
+
   publish:
     runs-on: ubuntu-latest
-    needs: [appimage, arch-pkg]
+    needs: [appimage, arch-pkg, deb-pkg]
     steps:
       - name: Download release artifacts
         uses: actions/download-artifact@v4
@@ -130,7 +197,7 @@ jobs:
       - name: Generate SHA256SUMS.txt
         run: |
           cd release-assets
-          sha256sum *.AppImage *.pkg.tar.zst > SHA256SUMS.txt
+          sha256sum *.AppImage *.pkg.tar.zst *.deb > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Upload checksums artifact

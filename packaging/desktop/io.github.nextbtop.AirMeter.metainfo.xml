@@ -67,6 +67,15 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.0.3" date="2027-01-01">
+      <description>
+        <p>Added native Debian and Ubuntu .deb release packages with automatic dependency resolution.</p>
+        <ul>
+          <li>Added CPack DEB packaging with automatic dpkg-shlibdeps dependency generation</li>
+          <li>Automated GitHub Releases now build and install-verify .deb packages for Ubuntu 24.04+ / Linux Mint 22+ and Debian 12 (Bookworm)</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.2" date="2027-01-01">
       <description>
         <p>Compact side-by-side Download/Upload cards beside the live graph for 14-inch laptops.</p>
